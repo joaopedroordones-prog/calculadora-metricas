@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<!--
+  Calculadora de Métricas de Anúncios
+  Arquivo único: HTML (estrutura), CSS (aparência) e JavaScript (cálculos) juntos,
+  sem nenhuma biblioteca externa. Basta abrir este arquivo no navegador.
+-->
+<html lang="pt-BR">
+<head>
+<!-- Codificação UTF-8 para exibir acentos corretamente -->
+<meta charset="UTF-8">
+<!-- Faz a página se ajustar à largura de celulares e tablets -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de Métricas de Anúncios</title>
+
+<style>
+  /* ===================== CSS: APARÊNCIA ===================== */
+
+  /* Paleta de cores em variáveis, para trocar o visual num lugar só */
+  :root {
+    --bg: #f4f5f7;      /* fundo da página */
+    --card: #ffffff;    /* fundo dos quadros */
+    --text: #1d2330;    /* texto principal */
+    --muted: #6b7385;   /* texto secundário (descrições, títulos pequenos) */
+    --border: #dde1e8;  /* bordas */
+    --accent: #2563eb;  /* cor de destaque (campo em foco, botão ao passar o mouse) */
+    --empty: #9aa1b0;   /* cor do texto "sem dados" */
+  }
+
+  /* Largura dos elementos inclui borda e espaçamento interno (evita estouros) */
+  * { box-sizing: border-box; }
+
+  /* Estilo geral da página: fonte do sistema, cores e espaçamento entre linhas */
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  /* Área central da página, com largura máxima e margens */
+  main { max-width: 960px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }  /* subtítulo abaixo do título */
+
+  /* Duas colunas lado a lado: entradas à esquerda, resultados à direita */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  /* Em telas estreitas (celular), as colunas ficam uma embaixo da outra */
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+  /* Quadros brancos de "Entradas" e "Resultados" */
+  section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  /* Títulos dos quadros, em letras maiúsculas e cinza */
+  h2 { font-size: 1rem; margin: 0 0 16px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+
+  /* ---------- Campos de entrada ---------- */
+  label { display: block; font-size: .9rem; font-weight: 600; margin-bottom: 4px; }
+  .field { margin-bottom: 14px; }  /* espaço entre um campo e outro */
+
+  /* Caixa que permite posicionar o "R$" por cima do campo */
+  .input-wrap { position: relative; }
+  /* O "R$" fixo dentro do campo, à esquerda; não atrapalha o clique */
+  .input-wrap .prefix {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); font-size: .95rem; pointer-events: none;
+  }
+  /* Aparência das caixas de texto */
+  input {
+    width: 100%; padding: 10px 12px; font-size: 1rem;
+    border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text);
+  }
+  /* Campos com "R$" ganham espaço extra à esquerda para o texto não ficar por baixo */
+  input.has-prefix { padding-left: 40px; }
+  /* Destaque azul no campo onde o cursor está */
+  input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+
+  /* ---------- Cartões de resultado ---------- */
+  /* Resultados em grade de duas colunas */
+  .results { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .metric {
+    border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+  }
+  .metric .name { font-size: .8rem; font-weight: 700; color: var(--muted); }  /* nome da métrica */
+  .metric .desc { font-size: .75rem; color: var(--muted); }                   /* fórmula */
+  /* Valor calculado; "tabular-nums" deixa os dígitos com a mesma largura */
+  .metric .value { font-size: 1.35rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  /* Quando não há dados, o valor aparece menor, cinza e em itálico */
+  .metric .value.empty { color: var(--empty); font-size: 1rem; font-weight: 500; font-style: italic; }
+  /* O cartão do ROAS ocupa a linha inteira */
+  .metric.wide { grid-column: 1 / -1; }
+
+  /* Dica abaixo dos campos */
+  .hint { font-size: .8rem; color: var(--muted); margin-top: 8px; }
+
+  /* Botão "Limpar campos" */
+  button {
+    margin-top: 6px; padding: 8px 14px; font-size: .9rem; border-radius: 8px;
+    border: 1px solid var(--border); background: #fff; cursor: pointer; color: var(--text);
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+<!-- ===================== HTML: ESTRUTURA DA PÁGINA ===================== -->
+<main>
+  <h1>Calculadora de Métricas de Anúncios</h1>
+  <p class="sub">Preencha os dados da campanha. Os resultados atualizam enquanto você digita.</p>
+
+  <div class="grid">
+    <!-- ---------- Quadro de ENTRADAS ----------
+         Os campos são do tipo "text" (e não "number") para aceitar o formato
+         brasileiro, como 1.234,56. O "inputmode" abre o teclado numérico no celular.
+         O "id" de cada campo é usado pelo JavaScript para ler o valor. -->
+    <section aria-labelledby="t-entradas">
+      <h2 id="t-entradas">Entradas</h2>
+
+      <!-- Investimento: valor em reais, com "R$" fixo à esquerda -->
+      <div class="field">
+        <label for="investimento">Investimento</label>
+        <div class="input-wrap"><span class="prefix">R$</span>
+          <input id="investimento" class="has-prefix" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+      </div>
+
+      <!-- Impressões: quantas vezes o anúncio foi exibido -->
+      <div class="field">
+        <label for="impressoes">Impressões</label>
+        <input id="impressoes" type="text" inputmode="numeric" placeholder="0" autocomplete="off">
+      </div>
+
+      <!-- Cliques: quantas vezes o anúncio foi clicado -->
+      <div class="field">
+        <label for="cliques">Cliques</label>
+        <input id="cliques" type="text" inputmode="numeric" placeholder="0" autocomplete="off">
+      </div>
+
+      <!-- Leads: contatos gerados (cadastros, mensagens etc.) -->
+      <div class="field">
+        <label for="leads">Leads</label>
+        <input id="leads" type="text" inputmode="numeric" placeholder="0" autocomplete="off">
+      </div>
+
+      <!-- Vendas: quantos leads viraram venda -->
+      <div class="field">
+        <label for="vendas">Vendas</label>
+        <input id="vendas" type="text" inputmode="numeric" placeholder="0" autocomplete="off">
+      </div>
+
+      <!-- Receita: total faturado com as vendas, em reais -->
+      <div class="field">
+        <label for="receita">Receita</label>
+        <div class="input-wrap"><span class="prefix">R$</span>
+          <input id="receita" class="has-prefix" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+      </div>
+
+      <!-- Botão que apaga todos os campos de uma vez -->
+      <button type="button" id="limpar">Limpar campos</button>
+      <p class="hint">Use vírgula para centavos (ex.: 1.234,56).</p>
+    </section>
+
+    <!-- ---------- Quadro de RESULTADOS ----------
+         Cada cartão mostra o nome da métrica, a fórmula e o valor.
+         O valor fica no elemento com id "r-..." e é preenchido pelo JavaScript.
+         "aria-live" faz leitores de tela anunciarem os resultados quando mudam. -->
+    <section aria-labelledby="t-resultados">
+      <h2 id="t-resultados">Resultados</h2>
+      <div class="results" aria-live="polite">
+        <!-- CTR: taxa de cliques, em porcentagem -->
+        <div class="metric"><div class="name">CTR</div><div class="desc">cliques ÷ impressões</div><div class="value" id="r-ctr"></div></div>
+        <!-- CPC: custo por clique -->
+        <div class="metric"><div class="name">CPC</div><div class="desc">investimento ÷ cliques</div><div class="value" id="r-cpc"></div></div>
+        <!-- CPM: custo por mil impressões -->
+        <div class="metric"><div class="name">CPM</div><div class="desc">investimento ÷ impressões × 1.000</div><div class="value" id="r-cpm"></div></div>
+        <!-- CPL: custo por lead -->
+        <div class="metric"><div class="name">CPL</div><div class="desc">investimento ÷ leads</div><div class="value" id="r-cpl"></div></div>
+        <!-- Conversão: porcentagem de leads que viraram venda -->
+        <div class="metric"><div class="name">Conversão lead → venda</div><div class="desc">vendas ÷ leads</div><div class="value" id="r-conv"></div></div>
+        <!-- CPA: custo por aquisição (por venda) -->
+        <div class="metric"><div class="name">CPA</div><div class="desc">investimento ÷ vendas</div><div class="value" id="r-cpa"></div></div>
+        <!-- ROAS: quantos reais voltaram para cada real investido -->
+        <div class="metric wide"><div class="name">ROAS</div><div class="desc">receita ÷ investimento</div><div class="value" id="r-roas"></div></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+  /* ===================== JAVASCRIPT: CÁLCULOS ===================== */
+
+  // Texto exibido quando uma métrica não pode ser calculada
+  var SEM_DADOS = "sem dados";
+
+  // ---------- 1. Leitura dos campos ----------
+  // Converte o texto digitado em número. Aceita "1.234,56", "1234,56", "1234.56" e "50.000".
+  // Retorna null quando o campo está vazio ou o texto não é um número.
+  function lerNumero(texto) {
+    // Remove espaços e um eventual "R$" digitado pelo usuário
+    var s = String(texto == null ? "" : texto).trim().replace(/\s|R\$/g, "");
+    if (s === "") return null;                           // campo vazio = sem valor
+    if (s.indexOf(",") !== -1) {
+      // Tem vírgula: formato brasileiro. Pontos são milhar (removidos) e a vírgula vira ponto decimal.
+      s = s.replace(/\./g, "").replace(",", ".");
+    } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+      // Sem vírgula, mas os pontos separam grupos de 3 dígitos (ex.: 50.000): são separadores de milhar.
+      s = s.replace(/\./g, "");
+    }
+    // Nos demais casos (ex.: 2.5), o ponto é tratado como decimal.
+    var n = Number(s);
+    return isFinite(n) ? n : null;                       // texto inválido (ex.: "abc") = sem valor
+  }
+
+  // ---------- 2. Divisão segura ----------
+  // Divide a por b. Devolve null (que vira "sem dados") se algum valor estiver
+  // vazio ou se o divisor for zero, evitando resultados como "Infinito".
+  function dividir(a, b) {
+    if (a === null || b === null || b === 0) return null;
+    return a / b;
+  }
+
+  // ---------- 3. Cálculo das métricas ----------
+  // Recebe os números lidos dos campos e devolve cada métrica (ou null).
+  function calcular(v) {
+    // Divisões que ainda serão multiplicadas (por 100 ou 1.000) ficam guardadas antes
+    var ctr  = dividir(v.cliques, v.impressoes);
+    var cpm  = dividir(v.investimento, v.impressoes);
+    var conv = dividir(v.vendas, v.leads);
+    return {
+      ctr:  ctr === null ? null : ctr * 100,       // CTR em %
+      cpc:  dividir(v.investimento, v.cliques),     // custo por clique
+      cpm:  cpm === null ? null : cpm * 1000,       // custo por mil impressões
+      cpl:  dividir(v.investimento, v.leads),       // custo por lead
+      conv: conv === null ? null : conv * 100,      // conversão lead → venda em %
+      cpa:  dividir(v.investimento, v.vendas),      // custo por venda
+      roas: dividir(v.receita, v.investimento)      // retorno sobre o investimento em anúncios
+    };
+  }
+
+  // ---------- 4. Formatação no padrão brasileiro ----------
+  // Formatador de moeda: gera "R$ 1.234,56" (sempre 2 casas decimais)
+  var fmtMoeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  // Formatador de número comum: até 2 casas e sem zeros sobrando (4 → "4", 2,5 → "2,5")
+  var fmtNum   = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+  // Formata em reais. O Intl coloca um espaço não separável ( ) depois de "R$";
+  // ele é trocado por um espaço comum para o texto ficar igual a "R$ 1,00".
+  function moeda(n) { return n === null ? SEM_DADOS : fmtMoeda.format(n).replace(/ /g, " "); }
+  // Formata como porcentagem: 2 → "2%"
+  function pct(n)   { return n === null ? SEM_DADOS : fmtNum.format(n) + "%"; }
+  // Formata número simples (usado no ROAS): 4 → "4"
+  function num(n)   { return n === null ? SEM_DADOS : fmtNum.format(n); }
+
+  // Transforma todos os resultados numéricos no texto que aparece na tela
+  function formatar(r) {
+    return {
+      ctr: pct(r.ctr), cpc: moeda(r.cpc), cpm: moeda(r.cpm), cpl: moeda(r.cpl),
+      conv: pct(r.conv), cpa: moeda(r.cpa), roas: num(r.roas)
+    };
+  }
+
+  // ids dos campos de entrada, na mesma ordem em que aparecem na página
+  var CAMPOS = ["investimento", "impressoes", "cliques", "leads", "vendas", "receita"];
+
+  // ---------- 5. Ligação com a página ----------
+  // Esta parte só roda no navegador. A verificação permite testar as funções
+  // acima fora do navegador (no Node), onde não existe "document".
+  if (typeof document !== "undefined") {
+    // Lê todos os campos, recalcula e escreve os resultados na tela
+    var atualizar = function () {
+      var v = {};
+      CAMPOS.forEach(function (id) { v[id] = lerNumero(document.getElementById(id).value); });
+      var f = formatar(calcular(v));
+      Object.keys(f).forEach(function (k) {
+        var el = document.getElementById("r-" + k);   // ex.: "ctr" → elemento "r-ctr"
+        el.textContent = f[k];
+        // Aplica o estilo cinza/itálico quando o resultado é "sem dados"
+        el.classList.toggle("empty", f[k] === SEM_DADOS);
+      });
+    };
+
+    // Recalcula a cada tecla digitada em qualquer campo
+    CAMPOS.forEach(function (id) { document.getElementById(id).addEventListener("input", atualizar); });
+
+    // Botão "Limpar campos": apaga tudo, recalcula e volta o cursor para o primeiro campo
+    document.getElementById("limpar").addEventListener("click", function () {
+      CAMPOS.forEach(function (id) { document.getElementById(id).value = ""; });
+      atualizar();
+      document.getElementById("investimento").focus();
+    });
+
+    // Primeira atualização ao abrir a página (todos os resultados começam como "sem dados")
+    atualizar();
+  }
+</script>
+</body>
+</html>

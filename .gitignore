@@ -1,0 +1,26 @@
+# Arquivos gerados pelo sistema operacional
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# Cópias de conflito do OneDrive (ex.: index-DESKTOP-ABC.html)
+*-DESKTOP-*.*
+*-LAPTOP-*.*
+
+# Configurações pessoais de editores
+.vscode/
+.idea/
+*.swp
+*~
+
+# Segredos e configurações locais (nunca devem ir para o repositório)
+.env
+.env.*
+.claude/settings.local.json
+
+# Dependências e logs, caso ferramentas Node sejam adicionadas no futuro
+node_modules/
+npm-debug.log*
+*.log
