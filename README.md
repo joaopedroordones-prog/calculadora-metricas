@@ -1,6 +1,6 @@
 # Calculadora de Métricas de Anúncios
 
-Página simples que calcula as principais métricas de uma campanha de anúncios (CTR, CPC, CPM, CPL, conversão, CPA e ROAS) a partir de seis números da campanha. Os resultados atualizam enquanto você digita.
+Página simples que calcula as principais métricas de uma campanha de anúncios (CTR, CPC, CPM, CPL, conversão, CPA, ticket médio e ROAS) a partir de seis números da campanha. Os resultados atualizam enquanto você digita.
 
 Tudo fica em um único arquivo, o `index.html`, com HTML, CSS e JavaScript juntos e sem nenhuma biblioteca externa. A página não precisa de instalação nem de internet e não envia dados para lugar nenhum: os cálculos acontecem no próprio navegador.
 
@@ -43,6 +43,7 @@ Os campos aceitam o formato brasileiro:
 | CPL | Custo por lead | investimento ÷ leads | reais |
 | Conversão lead → venda | Taxa de conversão | vendas ÷ leads × 100 | porcentagem |
 | CPA | Custo por aquisição (por venda) | investimento ÷ vendas | reais |
+| Ticket médio | Valor médio de cada venda | receita ÷ vendas | reais |
 | ROAS | Retorno sobre o investimento em anúncios | receita ÷ investimento | número |
 
 Valores em reais aparecem sempre com duas casas decimais (`R$ 1.234,56`). Porcentagens e ROAS aparecem com até duas casas, sem zeros sobrando (`2%`, `2,5%`, `4`).
@@ -72,6 +73,7 @@ a calculadora mostra:
 | CPL | 1.000 ÷ 100 | R$ 10,00 |
 | Conversão lead → venda | 10 ÷ 100 × 100 | 10% |
 | CPA | 1.000 ÷ 10 | R$ 100,00 |
+| Ticket médio | 4.000 ÷ 10 | R$ 400,00 |
 | ROAS | 4.000 ÷ 1.000 | 4 |
 
 ## Estrutura do código

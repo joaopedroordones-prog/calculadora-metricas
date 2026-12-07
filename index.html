@@ -91,8 +91,6 @@
   .metric .value { font-size: 1.35rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
   /* Quando não há dados, o valor aparece menor, cinza e em itálico */
   .metric .value.empty { color: var(--empty); font-size: 1rem; font-weight: 500; font-style: italic; }
-  /* O cartão do ROAS ocupa a linha inteira */
-  .metric.wide { grid-column: 1 / -1; }
 
   /* Dica abaixo dos campos */
   .hint { font-size: .8rem; color: var(--muted); margin-top: 8px; }
@@ -181,8 +179,10 @@
         <div class="metric"><div class="name">Conversão lead → venda</div><div class="desc">vendas ÷ leads</div><div class="value" id="r-conv"></div></div>
         <!-- CPA: custo por aquisição (por venda) -->
         <div class="metric"><div class="name">CPA</div><div class="desc">investimento ÷ vendas</div><div class="value" id="r-cpa"></div></div>
+        <!-- Ticket médio: valor médio de cada venda -->
+        <div class="metric"><div class="name">Ticket médio</div><div class="desc">receita ÷ vendas</div><div class="value" id="r-ticket"></div></div>
         <!-- ROAS: quantos reais voltaram para cada real investido -->
-        <div class="metric wide"><div class="name">ROAS</div><div class="desc">receita ÷ investimento</div><div class="value" id="r-roas"></div></div>
+        <div class="metric"><div class="name">ROAS</div><div class="desc">receita ÷ investimento</div><div class="value" id="r-roas"></div></div>
       </div>
     </section>
   </div>
@@ -235,6 +235,7 @@
       cpl:  dividir(v.investimento, v.leads),       // custo por lead
       conv: conv === null ? null : conv * 100,      // conversão lead → venda em %
       cpa:  dividir(v.investimento, v.vendas),      // custo por venda
+      ticket: dividir(v.receita, v.vendas),         // ticket médio: valor médio de cada venda
       roas: dividir(v.receita, v.investimento)      // retorno sobre o investimento em anúncios
     };
   }
@@ -257,7 +258,7 @@
   function formatar(r) {
     return {
       ctr: pct(r.ctr), cpc: moeda(r.cpc), cpm: moeda(r.cpm), cpl: moeda(r.cpl),
-      conv: pct(r.conv), cpa: moeda(r.cpa), roas: num(r.roas)
+      conv: pct(r.conv), cpa: moeda(r.cpa), ticket: moeda(r.ticket), roas: num(r.roas)
     };
   }
 
